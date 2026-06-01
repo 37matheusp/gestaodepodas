@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+<meta charset="UTF-8">
+<title>Consulta de Solicitações</title>
+
+<style>
+.menu {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  background: #020617;
+  padding: 12px 0;
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  box-shadow: 0 2px 8px #00000060;
+  z-index: 1000;
+}
+
+.menu a {
+  color: #e2e8f0;
+  text-decoration: none;
+  font-weight: bold;
+  padding: 8px 16px;
+  border-radius: 8px;
+  transition: 0.3s;
+}
+
+.menu a:hover {
+  background: #22c55e;
+  color: #020617;
+}
+
+body {
+  font-family: Arial;
+  background: #0f172a;
+  color: #fff;
+  padding: 20px;
+}
+
+h2 {
+  text-align: center;
+}
+
+.filtros {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+input, select {
+  padding: 8px;
+  border-radius: 6px;
+  border: none;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 10px;
+  background: #1e293b;
+}
+
+th, td {
+  padding: 10px;
+  border-bottom: 1px solid #334155;
+  text-align: left;
+}
+
+button {
+  padding: 8px;
+  border-radius: 6px;
+  border: none;
+  background: #22c55e;
+  color: white;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #16a34a;
+}
+</style>
+</head>
+
+<body>
+
+<nav class="menu">
+  <a href="index.html">📝 Nova Solicitação</a>
+  <a href="consulta.html">🔎 Consulta</a>
+</nav>
+
+<br><br>
+
+<h2>📋 Consulta de Solicitações</h2> 
+
+<div class="filtros">
+  <input type="text" id="filtroId" placeholder="Filtrar por ID" oninput="filtrar()">
+  <input type="text" id="filtroNome" placeholder="Filtrar por Nome" oninput="filtrar()">
+  <input type="text" id="filtroCidade" placeholder="Filtrar por Cidade" oninput="filtrar()">
+  
+  <select id="filtroStatus" onchange="filtrar()">
+    <option value="">Todos os status</option>
+    <option>Não iniciada</option>
+    <option>Em andamento</option>
+    <option>Concluída</option>
+  </select>
+</div>
+
+<button onclick="carregarDados()">🔄 Atualizar</button>
+
+<table id="tabela">
+  <thead>
+    <tr>
+      <th>ID</th>
+      <th>Nome</th>
+      <th>Telefone</th>
+      <th>Cidade</th>
+      <th>Data</th>
+      <th>Status</th>
+    </tr>
+  </thead>
+  <tbody></tbody>
+</table>
+
+<script>
+// ✅ URLs separadas
+const URL_LISTAR = "https://script.google.com/macros/s/AKfycbzNoXdYEEo_Z47Osn79C8kf_GWvys2OeoBPZZcDWU5DM64uqfk9T-7WMgqakWlsRd62Jg/exec";
+
+const URL_ATUALIZAR = "https://script.google.com/macros/s/AKfycbwzCrUqPlew3_glsnm2nsYKz5ZO7RV-VJupQ_neVYyvk_Uz0SbOmiZmVv3NI7D_ELqPoA/exec";
+
+let dadosGlobal = [];
+
+// ✅ carregar dados
+async function carregarDados() {
+  try {
+    const res = await fetch(URL_LISTAR + "?listar=true");
+    dadosGlobal = await res.json();
+    renderizarTabela(dadosGlobal);
+  } catch (erro) {
+    alert("Erro ao carregar dados");
+  }
+}
+
+// ✅ render tabela
+function renderizarTabela(dados) {
+  const tbody = document.querySelector("#tabela tbody");
+  tbody.innerHTML = "";
+
+  dados.forEach(item => {
+    const tr = document.createElement("tr");
+
+    tr.innerHTML = `
+      <td>${item.id}</td>
+      <td>${item.nome}</td>
+      <td>${item.telefone}</td>
+      <td>${item.cidade}</td>
+      <td>${item.data}</td>
+      <td>
+        <select onchange="atualizarStatus('${item.id}', this.value)">
+          <option ${item.status === 'Não iniciada' ? 'selected' : ''}>Não iniciada</option>
+          <option ${item.status === 'Em andamento' ? 'selected' : ''}>Em andamento</option>
+          <option ${item.status === 'Concluída' ? 'selected' : ''}>Concluída</option>
+        </select>
+      </td>
+    `;
+
+    tbody.appendChild(tr);
+  });
+}
+
+// ✅ filtros
+function filtrar() {
+  const id = document.getElementById("filtroId").value.toLowerCase();
+  const nome = document.getElementById("filtroNome").value.toLowerCase();
+  const cidade = document.getElementById("filtroCidade").value.toLowerCase();
+  const status = document.getElementById("filtroStatus").value;
+
+  const filtrado = dadosGlobal.filter(item => {
+    return (
+      (!id || item.id.toLowerCase().includes(id)) &&
+      (!nome || item.nome.toLowerCase().includes(nome)) &&
+      (!cidade || item.cidade.toLowerCase().includes(cidade)) &&
+      (!status || item.status === status)
+    );
+  });
+
+  renderizarTabela(filtrado);
+}
+
+// ✅ atualizar status (URL nova)
+async function atualizarStatus(id, status) {
+  try {
+    await fetch(URL_ATUALIZAR, {
+      method: "POST",
+      body: JSON.stringify({
+        id: id,
+        status: status,
+        atualizar: true
+      })
+    });
+
+    console.log("✅ Status atualizado:", id);
+  } catch (erro) {
+    alert("Erro ao atualizar status");
+  }
+}
+
+// ✅ iniciar
+carregarDados();
+</script>
+
+</body>
+</html>
